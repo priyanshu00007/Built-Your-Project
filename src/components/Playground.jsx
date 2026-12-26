@@ -1,36 +1,108 @@
-import { useState } from 'react'
-export default function Playground({p}){
-  const [log,setLog]=useState([])
-  const [strategy,setStrategy]=useState("Sliding Window")
-  const [limit,setLimit]=useState(5)
-  const [client,setClient]=useState("client-1")
-  const [count,setCount]=useState(0)
-  const [input,setInput]=useState("")
-  const [output,setOutput]=useState("")
-  const [cache,setCache]=useState([])
-  const [cacheVal,setCacheVal]=useState("")
-  const addLog=(m)=>setLog(l=>[m,...l].slice(0,12))
-  const send=()=>{ const allowed=count<limit; setCount(c=>c+1); addLog(`${allowed?"✅ Allowed":"⛔ Rejected"} — ${client} • ${strategy} • req ${count+1}/${limit}`) }
-  const reset=()=>{ setCount(0); setLog([]); addLog("🔄 Reset") }
-  if(p.playground==="rate-limiter") return <div className="play">
-    <h4>Rate Limiter Playground — {strategy}</h4>
-    <p className="muted">How to use: Set limit → Send 1 → Burst x10 → watch Remaining & Recovery. Reset to try Token Bucket.</p>
-    <div className="row"><label>Strategy <select value={strategy} onChange={e=>setStrategy(e.target.value)}><option>Sliding Window</option><option>Token Bucket</option></select></label><label>Client <input value={client} onChange={e=>setClient(e.target.value)}/></label><label>Limit <input type="range" min="1" max="10" value={limit} onChange={e=>setLimit(+e.target.value)}/><b>{limit}</b></label></div>
-    <div className="stats"><div>Requests<br/><b>{count}</b></div><div>Remaining<br/><b>{Math.max(0,limit-count)}</b></div><div>Recovery<br/><b>{count>=limit?"~10s":"0s"}</b></div></div>
-    <div className="bar"><div style={{width:Math.min(100,count/limit*100)+"%", background:count>=limit?"#ff5a5a":"#22c55e"}}/></div>
-    <div className="row"><button className="primary" onClick={send}>Send 1 Request</button><button onClick={()=>{for(let i=0;i<10;i++) setTimeout(()=>send(),i*30)}}>Burst x10</button><button onClick={reset}>Reset</button></div>
-    <ul className="log">{log.map((l,i)=><li key={i}>{l}</li>)}</ul>
+import { useEffect, useState } from 'react'
+import { engineFor } from './playground/engines.js'
+
+const defaults = (engine) => Object.fromEntries((engine.fields || []).map(f => [f.key, f.default ?? '']))
+
+const LABELS = {
+  '✅': '[ok]', '❌': '[fail]', '⛔': '[rejected]', '⚠': '[warn]', '🗑': '[delete]', '🧹': '[clean]',
+  '🔗': '[link]', '♻': '[reuse]', '💾': '[write]', '🧪': '[eval]', '➕': '[add]', '🔁': '[retry]',
+  '☠': '[dlq]', '🧮': '[calc]', '🚫': '[blocked]', '🔑': '[key]', '✍': '[write]', '📐': '[score]',
+  '📅': '[scheduled]', '🔄': '[reset]', '🛒': '[cart]', '⚖': '[rule]', '📍': '[zone]', '⚡': '[rule]',
+  '📊': '[group]', '🌳': '[trie]', '📏': '[distance]', '🏅': '[rank]', '🔢': '[count]', '⬆': '[push]',
+  '⬇': '[pop]', '🔎': '[lookup]', '🧭': '[nav]', '✏': '[edit]', '🗓': '[scheduled]', '🔍': '[check]',
+  '💍': '[ring]', '🔀': '[movement]', '📣': '[fanout]', '📈': '[rank]', '🤝': '[path]', '⚙': '[step]',
+  '📘': '[course]', '📄': '[doc]', '📉': '[value]'
+}
+const clean = (s) => {
+  let out = String(s ?? '')
+  for (const [k, v] of Object.entries(LABELS)) out = out.split(k).join(v)
+  return out.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '').replace(/\s{2,}/g, ' ').trim()
+}
+
+export default function Playground({ p }) {
+  const engine = engineFor(p.playground)
+  const [values, setValues] = useState(() => defaults(engine))
+  const [state, setState] = useState(() => engine.init ? engine.init() : {})
+  const [result, setResult] = useState(null)
+  const [trace, setTrace] = useState([])
+
+  const runAction = (label) => {
+    let nextState, nextValues
+    const out = engine.run({
+      values,
+      action: label,
+      state,
+      setState: (fn) => { nextState = typeof fn === 'function' ? fn(state) : fn },
+      setValues: (fn) => { nextValues = typeof fn === 'function' ? fn(values) : fn }
+    })
+    if (nextState !== undefined) setState(nextState)
+    if (nextValues !== undefined) setValues(prev => ({ ...prev, ...nextValues }))
+    if (out?.nextState !== undefined) setState(out.nextState)
+    if (out?.setValues) setValues(prev => ({ ...prev, ...out.setValues }))
+    if (out) {
+      setResult(out)
+      if (out.trace?.length) setTrace(t => [...[...out.trace].reverse(), ...t].slice(0, 40))
+    }
+  }
+
+  useEffect(() => {
+    if (engine.actions?.length) runAction(engine.actions[0].label)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id])
+
+  const reset = () => {
+    setValues(defaults(engine))
+    setState(engine.init ? engine.init() : {})
+    setResult(null)
+    setTrace([])
+  }
+
+  const setField = (key, val) => setValues(v => ({ ...v, [key]: val }))
+
+  return <div className="playground">
+    <div className="play-head">
+      <div>
+        <h3>{engine.title}</h3>
+        <p>{engine.intro}</p>
+      </div>
+      <span className="pill diff-easy">Live simulation</span>
+    </div>
+
+    <div className="play-controls">
+      <div className="field-row">
+        {(engine.fields || []).map(f => <div className="field" key={f.key}>
+          <label htmlFor={`pg-${f.key}`}>{f.label}</label>
+          {f.type === 'select'
+            ? <select id={`pg-${f.key}`} value={values[f.key]} onChange={e => setField(f.key, e.target.value)}>{f.options.map(o => <option key={o}>{o}</option>)}</select>
+            : f.type === 'checkbox'
+              ? <input id={`pg-${f.key}`} type="checkbox" checked={!!values[f.key]} onChange={e => setField(f.key, e.target.checked)} />
+              : <input id={`pg-${f.key}`} type={f.type || 'text'} value={values[f.key]} placeholder={f.placeholder} onChange={e => setField(f.key, e.target.value)} />}
+        </div>)}
+      </div>
+      <div className="play-actions">
+        {(engine.actions || []).map((a, i) => <button key={a.label} className={`btn ${a.kind === 'primary' ? 'btn-primary' : ''}`} onClick={() => runAction(a.label)}>{a.label}</button>)}
+        <button className="btn btn-ghost" onClick={reset}>Reset</button>
+      </div>
+    </div>
+
+    <div className="play-out">
+      <div className="out-box">
+        <h4>Output</h4>
+        {result ? <>
+          <div className={`result-line ${/\[rejected\]|reject|invalid|fail|no |blocked|cycle|empty|definitely not/i.test(clean(result.headline)) ? 'bad' : ''}`}>{clean(result.headline)}</div>
+          {result.lines?.length > 0 && <ul style={{ marginTop: 10, paddingLeft: 17 }}>{result.lines.map((l, i) => <li key={i} className="muted" style={{ fontSize: 12.5 }}>{clean(l)}</li>)}</ul>}
+          {result.cells?.length > 0 && <div className="vis-row">{result.cells.map((c, i) => <span key={i} className={`vis-cell ${c.kind || ''}`}>{clean(c.label)}</span>)}</div>}
+        </> : <p className="dim">Choose an action to run this simulation.</p>}
+      </div>
+      <div className="out-box">
+        <h4>Execution trace</h4>
+        {trace.length ? <ul className="trace">{trace.map((t, i) => <li key={i}>{clean(t)}</li>)}</ul> : <p className="dim">Each step appears here as it runs.</p>}
+      </div>
+    </div>
+
+    {engine.tryThis?.length > 0 && <div className="try-box">
+      <b>Things to try</b>
+      <ul>{engine.tryThis.map((t, i) => <li key={i}>{t}</li>)}</ul>
+    </div>}
   </div>
-  if(p.playground==="comments") return <div className="play"><h4>Comments & Replies</h4><p className="muted">How to use: Type a comment → Add Comment → Reply to it. IDs auto-increment, order preserved.</p><div className="row"><input placeholder="Write a comment..." value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{if(!input.trim()){setOutput("⚠️ Comment cannot be empty");return} setOutput(`✅ Comment #${log.length+1} added: ${input}`); addLog(`#${log.length+1}: ${input}`); setInput("")}}>Add Comment</button></div><p>{output}</p><ul className="log">{log.map((l,i)=><li key={i}>{l} <button onClick={()=>addLog(`↳ Reply to ${l}`)}>Reply</button></li>)}</ul></div>
-  if(p.playground==="url") return <div className="play"><h4>URL Shortener</h4><div className="row"><input placeholder="https://example.com/long-url" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{if(!input){setOutput("Enter URL");return} const code=Math.random().toString(36).slice(2,7); setOutput(`✅ https://bl.build/${code} → ${input} • clicks: 0`); addLog(`/${code} → ${input}`)}}>Shorten</button></div><p>{output}</p><ul className="log">{log.map((l,i)=><li key={i}>{l}</li>)}</ul></div>
-  if(p.playground==="lru") return <div className="play"><h4>LRU Cache (capacity 3)</h4><div className="row"><input placeholder="key:value e.g. a:1" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{const [k,v]=input.split(":"); if(!k) return; setCache(c=>{let n=[`${k}:${v||""}`,...c.filter(x=>!x.startsWith(k+":"))]; return n.slice(0,3)}); addLog(`PUT ${input} — evicted if >3`)}}>PUT</button><button onClick={()=>{addLog(`GET ${input} → ${cache.find(x=>x.startsWith(input+":"))||"MISS"}`)}}>GET</button></div><p>Cache (MRU → LRU): <b>{cache.join(" | ")||"empty"}</b></p><ul className="log">{log.map((l,i)=><li key={i}>{l}</li>)}</ul></div>
-  if(p.playground==="parens") return <div className="play"><h4>Valid Parentheses — Stack</h4><input placeholder="e.g. ({[]})" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{const st=[]; const mp={")":"(","]":"[","}":"{"}; let ok=true; for(const ch of input){ if("([{".includes(ch)) st.push(ch); else if(")]}".includes(ch)){ if(st.pop()!==mp[ch]) ok=false } } setOutput(ok&&st.length===0?"✅ Valid":"⛔ Invalid"); }}>Check</button><p><b>{output}</b></p></div>
-  if(p.playground==="sliding-max") return <div className="play"><h4>Sliding Window Maximum — Deque</h4><input placeholder="nums e.g. 1,3,-1,-3,5,3,6,7" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{const arr=input.split(",").map(Number); const k=3; const res=[]; for(let i=0;i<=arr.length-k;i++) res.push(Math.max(...arr.slice(i,i+k))); setOutput(`k=3 → [${res.join(", ")}]`)}}>Compute</button><p><b>{output}</b></p></div>
-  if(p.playground==="autocomplete") return <div className="play"><h4>Autocomplete — Trie</h4><input placeholder="type prefix: ap" value={input} onChange={e=>setInput(e.target.value)}/><p>Suggestions: <b>{["apple","application","apply","apricot","banana","band"].filter(w=>w.startsWith(input.toLowerCase())).join(", ")||"—"}</b></p></div>
-  if(p.playground==="two-sum") return <div className="play"><h4>Two Sum — Hashing</h4><input placeholder="nums: 2,7,11,15 target: 9" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{const nums=[2,7,11,15]; const map={}; let ans="No pair"; nums.forEach((n,i)=>{ if(map[9-n]!==undefined) ans=`Indices [${map[9-n]}, ${i}] → ${9-n}+${n}=9`; map[n]=i }); setOutput(ans)}}>Find (target 9)</button><p><b>{output}</b></p></div>
-  if(p.playground==="topk") return <div className="play"><h4>Top K Frequent — Heap + Hash</h4><input placeholder="nums e.g. 1,1,1,2,2,3" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{const arr=input.split(",").map(Number); const f={}; arr.forEach(n=>f[n]=(f[n]||0)+1); const sorted=Object.entries(f).sort((a,b)=>b[1]-a[1]); setOutput(`Top 2: ${sorted.slice(0,2).map(([k,v])=>`${k} (${v}x)`).join(", ")}`)}}>Top 2</button><p><b>{output}</b></p></div>
-  if(p.playground==="feature-flag") return <div className="play"><h4>Feature Flag — Deterministic Hash</h4><input placeholder="user id: user-123" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{let h=0; for(const c of input) h=(h*31+c.charCodeAt(0))%100; setOutput(`Bucket ${h} → ${h<50?"✅ Enabled (treatment)":"⛔ Disabled (control)"}`)}}>Check Flag</button><p><b>{output}</b></p></div>
-  if(p.playground==="cart") return <div className="play"><h4>Shopping Cart — Integer Cents</h4><p>T-Shirt $19.99 • Hoodie $49.99 • Jeans $39.99 — totals in cents, no float errors.</p><div className="row">{["T-Shirt:1999","Hoodie:4999","Jeans:3999"].map(it=>{const [n,pr]=it.split(":"); return <button key={n} onClick={()=>{setCache(c=>[...c,pr]); addLog(`Added ${n} $${(+pr/100).toFixed(2)}`)}}>+ {n}</button>})}</div><p>Total: <b>${(cache.reduce((a,b)=>a+ +b,0)/100).toFixed(2)}</b> ({cache.length} items)</p></div>
-  if(p.playground==="reconciliation") return <div className="play"><h4>Payment Reconciliation</h4><p>Invoices: INV-1 $100, INV-2 $200 • Payments: PAY-1 $100, PAY-2 $150</p><button className="primary" onClick={()=>setOutput("✅ Matched: INV-1 ↔ PAY-1 ($100) • Unmatched: INV-2 ($200), PAY-2 ($150)")}>Reconcile</button><p><b>{output}</b></p></div>
-  return <div className="play"><h4>Generic Playground — {p.title}</h4><p className="muted">How to use: 1) Read Task 2) Type input 3) Run operation 4) Check output + edge cases.</p><div className="row"><input placeholder="Type input..." value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={()=>{ if(!input){setOutput("⚠️ Enter input first");return} setOutput(`✅ Processed: ${input} — using ${p.dsa}. Check checklist for edge cases.`); addLog(`Ran: ${input}`)}}>Run Operation</button></div><p><b>{output}</b></p><ul className="log">{log.map((l,i)=><li key={i}>{l}</li>)}</ul></div>
 }
