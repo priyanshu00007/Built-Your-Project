@@ -3,6 +3,7 @@ import Playground from './Playground.jsx'
 import Icon from './Icon.jsx'
 
 const TABS = ['Overview', 'Build Guide', 'Playground', 'Checklist', 'Hints', 'Tests', 'Notes']
+const LANG_LABEL = { js: 'JS / TS', py: 'Python', go: 'Go' }
 
 export default function ProblemDetail({
   p, initialTab = 'Overview', onBack, onPrev, onNext,
@@ -11,6 +12,8 @@ export default function ProblemDetail({
 }) {
   const [tab, setTab] = useState(TABS.includes(initialTab) ? initialTab : 'Overview')
   const [revealed, setRevealed] = useState(0)
+  const [openFollowUps, setOpenFollowUps] = useState({})
+  const [lang, setLang] = useState('js')
   const [copied, setCopied] = useState(false)
 
   const done = checklist.filter(Boolean).length
@@ -18,9 +21,16 @@ export default function ProblemDetail({
   const testsDone = verifiedTests.filter(Boolean).length
   const diffClass = p.difficulty === 'Easy' ? 'diff-easy' : p.difficulty === 'Medium' ? 'diff-medium' : 'diff-hard'
 
+  const starterMap = typeof p.starter === 'object' && p.starter !== null
+    ? p.starter
+    : { js: p.starter || '' }
+  const langs = Object.keys(starterMap).filter(k => starterMap[k])
+  const activeLang = langs.includes(lang) ? lang : (langs[0] || 'js')
+  const activeStarter = starterMap[activeLang] || ''
+
   const copyStarter = async () => {
     try {
-      await navigator.clipboard.writeText(p.starter || '')
+      await navigator.clipboard.writeText(activeStarter)
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
     } catch {}
@@ -106,8 +116,23 @@ export default function ProblemDetail({
               <div className="panel-section">
                 <h3>What you are building</h3>
                 <p className="panel-lead" style={{ marginTop: 10 }}>{p.summary}</p>
+
+                {p.scenario && (
+                  <div className="callout" style={{ marginTop: 12 }}>
+                    <b>Production context:</b> {p.scenario}
+                  </div>
+                )}
+
+                {p.scale && (
+                  <div className="scale-grid">
+                    {p.scale.throughput && <div className="scale-cell"><span>Target throughput</span><b>{p.scale.throughput}</b></div>}
+                    {p.scale.memory && <div className="scale-cell"><span>Memory footprint</span><b>{p.scale.memory}</b></div>}
+                    {p.scale.latency && <div className="scale-cell"><span>Latency budget</span><b>{p.scale.latency}</b></div>}
+                  </div>
+                )}
+
                 {!!p.topics?.length && (
-                  <div className="stack-list" style={{ marginTop: 12 }}>
+                  <div className="stack-list" style={{ marginTop: 14 }}>
                     {p.topics.map(t => <span className="tag dsa" key={t}>{t}</span>)}
                   </div>
                 )}
@@ -120,15 +145,22 @@ export default function ProblemDetail({
                   <div className="complexity-cell"><span>Time complexity</span><code>{p.complexity.time}</code></div>
                   <div className="complexity-cell"><span>Space complexity</span><code>{p.complexity.space}</code></div>
                 </div>
+
+                {p.breakIt?.length > 0 && (
+                  <div className="breakit-box">
+                    <h4>Break it · Failure scenarios to test</h4>
+                    <ul>{p.breakIt.map((b, i) => <li key={i}>{b}</li>)}</ul>
+                  </div>
+                )}
               </div>
 
               <div className="panel-section">
                 <h3>How to work through this project</h3>
                 <ol className="muted" style={{ marginTop: 10, maxWidth: '72ch' }}>
-                  <li>Read the Build Guide for the stack, architecture and data model.</li>
+                  <li>Read the Build Guide for the stack, architecture, trade-offs, and data model.</li>
                   <li>Work through the numbered build steps, ticking your Checklist as you go.</li>
-                  <li>Experiment in the interactive Playground to see the core algorithm live.</li>
-                  <li>Verify every acceptance test and jot down trade-offs in Notes.</li>
+                  <li>Experiment in the interactive Simulation or Code Sandbox.</li>
+                  <li>Verify every acceptance test and capture key trade-offs in Notes.</li>
                 </ol>
                 <div className="row" style={{ marginTop: 16 }}>
                   <button className="btn btn-primary" onClick={() => setTab('Build Guide')}>Open build guide</button>
@@ -162,6 +194,30 @@ export default function ProblemDetail({
                   ))}
                 </div>
               </div>
+
+              {p.tradeoffs?.length > 0 && (
+                <div className="panel-section">
+                  <h3>Design trade-offs</h3>
+                  <p className="panel-lead">Compare competing approaches before locking in your design.</p>
+                  <div className="tradeoff-wrap">
+                    <table className="tradeoff-table">
+                      <thead>
+                        <tr><th>Approach</th><th>Pros</th><th>Cons</th><th>Best when</th></tr>
+                      </thead>
+                      <tbody>
+                        {p.tradeoffs.map(([name, pros, cons, when]) => (
+                          <tr key={name}>
+                            <td><b>{name}</b></td>
+                            <td style={{ color: 'var(--verify)' }}>{pros}</td>
+                            <td className="muted">{cons}</td>
+                            <td className="muted">{when}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               <div className="panel-section">
                 <h3>Data model & interfaces</h3>
@@ -201,17 +257,49 @@ export default function ProblemDetail({
 
               <div className="panel-section">
                 <h3>Starter skeleton</h3>
-                <p className="panel-lead">A minimal shape to get your first working version on disk.</p>
+                <p className="panel-lead">A minimal shape to get your first working version running.</p>
                 <div className="code-block">
                   <div className="code-bar">
                     <span>starter · {p.title.toLowerCase().replace(/\W+/g, '-')}</span>
-                    <button className="btn btn-sm btn-ghost" style={{ padding: '3px 8px', fontSize: 11 }} onClick={copyStarter}>
-                      <Icon name={copied ? 'check' : 'copy'} size={12} /> {copied ? 'Copied' : 'Copy'}
-                    </button>
+                    <div className="row" style={{ gap: 8 }}>
+                      {langs.length > 1 && (
+                        <div className="lang-tabs" role="tablist">
+                          {langs.map(k => (
+                            <button key={k} className={activeLang === k ? 'active' : ''} onClick={() => setLang(k)}>
+                              {LANG_LABEL[k] || k}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button className="btn btn-sm btn-ghost" style={{ padding: '3px 8px', fontSize: 11 }} onClick={copyStarter}>
+                        <Icon name={copied ? 'check' : 'copy'} size={12} /> {copied ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
                   </div>
-                  <pre><code>{p.starter}</code></pre>
+                  <pre><code>{activeStarter}</code></pre>
                 </div>
               </div>
+
+              {p.followUps?.length > 0 && (
+                <div className="panel-section">
+                  <h3>Staff-level interview follow-ups</h3>
+                  <p className="panel-lead">Test your deeper architectural understanding after building.</p>
+                  {p.followUps.map(([q, a], i) => (
+                    <div className="followup-item" key={i}>
+                      <div className="followup-q">
+                        <span>{q}</span>
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => setOpenFollowUps(prev => ({ ...prev, [i]: !prev[i] }))}
+                        >
+                          {openFollowUps[i] ? 'Hide' : 'Answer'}
+                        </button>
+                      </div>
+                      {openFollowUps[i] && <div className="followup-a">{a}</div>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

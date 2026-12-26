@@ -7,6 +7,7 @@ import Dashboard from './components/Dashboard.jsx'
 import TodayBuild from './components/TodayBuild.jsx'
 import Leaderboard from './components/Leaderboard.jsx'
 import Stopwatch from './components/Stopwatch.jsx'
+import CommandPalette from './components/CommandPalette.jsx'
 import Icon from './components/Icon.jsx'
 import { useLocalStorage } from './hooks/useLocalStorage.js'
 import { dateKey, computeStreak } from './data/daily.js'
@@ -14,7 +15,7 @@ import { dateKey, computeStreak } from './data/daily.js'
 const PATHS = [
   { title: 'System Design Foundations', desc: 'Start with traffic control, move to distribution and money movement.', ids: [1, 3, 6, 34, 36, 14] },
   { title: 'Backend Reliability', desc: 'Fix races, make retries safe, and keep stock and ledgers consistent.', ids: [4, 11, 15, 13, 33, 37] },
-  { title: 'Backend Systems & Pipelines', desc: 'Deduplication, async queues, ledger state machines and notification fanout.', ids: [5, 7, 8, 18, 21, 38] },
+  { title: 'Mobile, Cloud & Systems', desc: 'Offline sync, Geohashing, circuit breakers, webhooks, CRDTs & Mini-Git.', ids: [56, 57, 59, 60, 62, 64, 65] },
   { title: 'DSA to Production', desc: 'Turn classic patterns into caches, search, routing and streaming systems.', ids: [22, 24, 28, 35, 41, 49] },
   { title: 'AI Engineering', desc: 'From scoring signals to embeddings, retrieval, RAG and evaluation harnesses.', ids: [9, 12, 39, 51, 52, 53, 54, 55] },
   { title: 'DSA Pattern Sprint', desc: 'One small, memorable project per pattern — stacks, heaps, trees, graphs and sliding windows.', ids: [45, 44, 46, 29, 30, 32, 22, 24, 27, 40, 41, 49] }
@@ -36,7 +37,9 @@ export default function App() {
   const [selectedTab, setSelectedTab] = useState('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [stopOpen, setStopOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
+  const [theme, setTheme] = useLocalStorage('bl-theme', 'slate')
   const [solved, setSolved] = useLocalStorage('bl-solved', [])
   const [bookmarks, setBookmarks] = useLocalStorage('bl-bookmarks', [])
   const [checks, setChecks] = useLocalStorage('bl-checks', {})
@@ -44,7 +47,10 @@ export default function App() {
   const [verifiedTests, setVerifiedTests] = useLocalStorage('bl-tests', {})
   const [notes, setNotes] = useLocalStorage('bl-notes', {})
 
-  // Hash URL sync so browser Back/Forward & bookmarks work cleanly with zero backend
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
+
   useEffect(() => {
     const applyHash = () => {
       const h = window.location.hash.replace(/^#\/?/, '')
@@ -62,13 +68,13 @@ export default function App() {
     return () => window.removeEventListener('hashchange', applyHash)
   }, [])
 
-  // Keyboard shortcuts: Ctrl/Cmd+K focuses search, Escape closes mobile drawer/stopwatch
   useEffect(() => {
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        document.querySelector('.sidebar .search')?.focus()
+        setPaletteOpen(o => !o)
       } else if (e.key === 'Escape') {
+        setPaletteOpen(false)
         setMobileOpen(false)
         setStopOpen(false)
       }
@@ -221,6 +227,8 @@ export default function App() {
         bookmarksCount={bookmarks.length} solvedCount={solved.length}
         total={PROBLEMS.length} checkProgress={avgCheck} streak={streak}
         mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}
+        onOpenPalette={() => setPaletteOpen(true)}
+        theme={theme} onSetTheme={setTheme}
       />
 
       <main className="main">
@@ -234,6 +242,7 @@ export default function App() {
               </div>
             </div>
             <div className="row" style={{ gap: 6 }}>
+              <button className="btn mobile-menu" onClick={() => setPaletteOpen(true)} aria-label="Search"><Icon name="search" size={18} /></button>
               <button className="btn mobile-menu" onClick={() => setStopOpen(o => !o)} aria-label="Toggle stopwatch"><Icon name="timer" size={18} /></button>
               <button className="btn mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Icon name="menu" size={18} /></button>
             </div>
@@ -251,11 +260,11 @@ export default function App() {
             />
             <div className="section">
               <div className="section-head">
-                <div><h2>Featured builds</h2><p>Jump straight in, or browse the full {PROBLEMS.length}-project catalog.</p></div>
+                <div><h2>Featured builds</h2><p>Includes new Mobile, Cloud/DevOps & Systems projects — or browse the full {PROBLEMS.length}-project catalog.</p></div>
                 <button className="btn btn-primary btn-sm" onClick={() => go('problems')}>Explore all {PROBLEMS.length} projects →</button>
               </div>
               <div className="grid">
-                {PROBLEMS.slice(0, 6).map(p => (
+                {[PROBLEMS[0], PROBLEMS[2], PROBLEMS[55], PROBLEMS[58], PROBLEMS[59], PROBLEMS[64]].filter(Boolean).map(p => (
                   <ProblemCard
                     key={p.id} p={p} onOpen={open}
                     bookmarked={bookmarks.includes(p.id)} onBookmark={() => toggle(bookmarks, setBookmarks, p.id)}
@@ -536,6 +545,19 @@ export default function App() {
       </main>
 
       <Stopwatch open={stopOpen} onOpenChange={setStopOpen} />
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        problems={PROBLEMS}
+        solved={solved}
+        onOpenProject={open}
+        onNavigate={go}
+        onOpenRandom={openRandom}
+        onToggleStopwatch={() => setStopOpen(o => !o)}
+        onExport={exportBackup}
+        theme={theme}
+        onSetTheme={setTheme}
+      />
     </div>
   )
 }

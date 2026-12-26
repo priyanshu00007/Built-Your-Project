@@ -1,6 +1,7 @@
 import part1 from './guides/part1.js'
 import part2 from './guides/part2.js'
 import part3 from './guides/part3.js'
+import part4 from './guides/part4.js'
 
 export const CATEGORIES = [
   "All",
@@ -8,6 +9,9 @@ export const CATEGORIES = [
   "Implementation",
   "Debugging",
   "AI Engineering",
+  "DevOps & Cloud",
+  "Mobile Engineering",
+  "Systems & CLI",
   "DSA - Arrays & Strings",
   "DSA - Hashing & Maps",
   "DSA - Stack & Queue",
@@ -15,20 +19,23 @@ export const CATEGORIES = [
   "DSA - Heap & Sorting"
 ]
 
-export const PLATFORMS = ["All Platforms", "Web", "Backend", "AI/ML", "Data"]
+export const PLATFORMS = ["All Platforms", "Web", "Backend", "Mobile", "DevOps", "Systems", "AI/ML", "Data"]
 
 export const DSA_TOPICS = [
   "All DSA", "Array", "String", "Hash", "Stack", "Queue",
   "Heap", "Trie", "Tree", "Graph", "DP", "Sliding Window", "Two Pointers"
 ]
 
-const GUIDES = { ...part1, ...part2, ...part3 }
+const GUIDES = { ...part1, ...part2, ...part3, ...part4 }
 
 const PALETTE = {
   'System Design': ['#F5B74F', 'rgba(245,183,79,.13)'],
   'Implementation': ['#7FB3FF', 'rgba(127,179,255,.13)'],
   'Debugging': ['#F07C6E', 'rgba(240,124,110,.13)'],
   'AI Engineering': ['#C49BFF', 'rgba(196,155,255,.13)'],
+  'DevOps & Cloud': ['#5FD0A4', 'rgba(95,208,164,.13)'],
+  'Mobile Engineering': ['#6ED4E8', 'rgba(110,212,232,.13)'],
+  'Systems & CLI': ['#F5B74F', 'rgba(245,183,79,.13)'],
   'DSA - Arrays & Strings': ['#6ED4E8', 'rgba(110,212,232,.13)'],
   'DSA - Hashing & Maps': ['#5FD0A4', 'rgba(95,208,164,.13)'],
   'DSA - Stack & Queue': ['#F5B74F', 'rgba(245,183,79,.13)'],
@@ -91,7 +98,17 @@ const base = [
   [52, "Semantic Search", "AI Engineering", "Medium", "60 min", "Vector Search", "AI/ML", "Search by meaning, not keywords."],
   [53, "RAG Chatbot", "AI Engineering", "Hard", "75 min", "Retrieval + LLM", "AI/ML", "Answer from docs with retrieval."],
   [54, "Prompt Evaluator", "AI Engineering", "Medium", "60 min", "LLM Eval", "AI/ML", "Score prompts for quality / safety."],
-  [55, "Anomaly Detection", "AI Engineering", "Medium", "60 min", "Statistics", "AI/ML", "Detect outliers in metrics."]
+  [55, "Anomaly Detection", "AI Engineering", "Medium", "60 min", "Statistics", "AI/ML", "Detect outliers in metrics."],
+  [56, "Offline Sync Queue", "Mobile Engineering", "Medium", "60 min", "Queue + Versioning", "Mobile", "Persist offline mutations, flush FIFO safely, and resolve conflicts."],
+  [57, "Live Rider Location Tracker", "Mobile Engineering", "Medium", "60 min", "Geohash", "Mobile", "Track moving riders in real time using spatial Geohash cells."],
+  [58, "Feed Image Prefetcher", "Mobile Engineering", "Medium", "60 min", "LRU + Priority", "Mobile", "Byte-bounded LRU cache with prefetch cancellation on fast scroll."],
+  [59, "Circuit Breaker", "DevOps & Cloud", "Medium", "45 min", "State Machine", "DevOps", "Prevent cascading failures with Closed/Open/Half-Open state transitions."],
+  [60, "Webhook Delivery Engine", "DevOps & Cloud", "Hard", "75 min", "Heap + HMAC", "DevOps", "Sign webhook payloads, retry with jittered backoff, and route to DLQ."],
+  [61, "Canary Traffic Router", "DevOps & Cloud", "Medium", "45 min", "Consistent Hash", "DevOps", "Sticky percentage rollouts with automatic error-rate rollback."],
+  [62, "Distributed Lock & Lease", "DevOps & Cloud", "Hard", "75 min", "Fencing Tokens", "DevOps", "Stop split-brain writes with TTL leases and monotonic fencing tokens."],
+  [63, "Virtualized 100k List", "Implementation", "Medium", "60 min", "Binary Search", "Web", "Render 100,000+ rows at 60fps using windowing and prefix sums."],
+  [64, "Collaborative CRDT Set", "Implementation", "Hard", "75 min", "CRDT + Lamport", "Web", "Converge offline peer edits conflict-free using LWW-Element-Set."],
+  [65, "Mini-Git Content Store", "Systems & CLI", "Hard", "75 min", "Merkle DAG", "Systems", "Content-addressable blobs, tree snapshots, commits and merge-base BFS."]
 ]
 
 const TOPICS_BY_ID = {
@@ -108,7 +125,10 @@ const TOPICS_BY_ID = {
   42: ['Graph', 'Queue'], 43: ['Graph', 'String', 'Queue'], 44: ['Sliding Window', 'String', 'Hash'],
   45: ['Hash', 'Array', 'Two Pointers'], 46: ['Array'], 47: ['Heap', 'Array'], 48: ['Heap', 'Array'],
   49: ['Heap', 'Array'], 50: ['Trie', 'String'], 51: ['String', 'Hash'], 52: ['Array', 'Hash'],
-  53: ['Array', 'String'], 54: ['String', 'Array'], 55: ['Sliding Window', 'Array']
+  53: ['Array', 'String'], 54: ['String', 'Array'], 55: ['Sliding Window', 'Array'],
+  56: ['Queue', 'Hash'], 57: ['Hash', 'Graph'], 58: ['Heap', 'Hash', 'Queue'],
+  59: ['Queue', 'Sliding Window'], 60: ['Heap', 'Queue', 'Hash'], 61: ['Hash', 'Sliding Window'],
+  62: ['Hash', 'Queue'], 63: ['Array', 'Sliding Window'], 64: ['Hash', 'Tree'], 65: ['Graph', 'Hash', 'Tree']
 }
 
 export const PROBLEMS = base.map(([id, title, category, difficulty, time, dsa, platform, description]) => {
@@ -121,6 +141,11 @@ export const PROBLEMS = base.map(([id, title, category, difficulty, time, dsa, p
     id, title, category, difficulty, time, dsa, platform, description,
     icon, accent, soft,
     summary: g.summary || description,
+    scenario: g.scenario || '',
+    scale: g.scale || null,
+    tradeoffs: g.tradeoffs || [],
+    breakIt: g.breakIt || [],
+    followUps: g.followUps || [],
     background: g.summary || description,
     task: `Work through the build plan: ${steps.map(([t]) => t).join(' → ')}. Then test your implementation in the interactive Playground and verify each acceptance test.`,
     stack,

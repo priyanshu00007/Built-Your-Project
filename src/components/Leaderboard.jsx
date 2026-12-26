@@ -5,9 +5,19 @@ const RANKS = [
   { name: 'Apprentice', minXp: 0, desc: 'Just getting started — open your first build.' },
   { name: 'Builder', minXp: 300, desc: 'Shipping working features with clean patterns.' },
   { name: 'Engineer', minXp: 1000, desc: 'Comfortable across systems, concurrency, and DSA.' },
-  { name: 'Systems Architect', minXp: 2500, desc: 'Designing resilient services and AI pipelines.' },
-  { name: 'Principal Builder', minXp: 5000, desc: 'Mastered the BuildLab catalog.' }
+  { name: 'Systems Architect', minXp: 2500, desc: 'Designing resilient services, mobile & cloud pipelines.' },
+  { name: 'Principal Builder', minXp: 5000, desc: 'Mastered the BuildLab engineering catalog.' }
 ]
+
+function drawRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
 
 export default function Leaderboard({
   problems, solved, xp = 0, streak = 0, checkDone, verifiedTests = {},
@@ -49,6 +59,90 @@ export default function Leaderboard({
 
   const unlockedCount = badges.filter(b => b.unlocked).length
 
+  const downloadBuilderCard = () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 960
+    canvas.height = 480
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#0f151f'
+    ctx.fillRect(0, 0, 960, 480)
+
+    // Subtle grid lines
+    ctx.strokeStyle = 'rgba(127, 179, 255, 0.06)'
+    ctx.lineWidth = 1
+    for (let x = 0; x < 960; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 480); ctx.stroke() }
+    for (let y = 0; y < 480; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(960, y); ctx.stroke() }
+
+    // Outer card
+    drawRoundRect(ctx, 36, 36, 888, 408, 22)
+    ctx.fillStyle = '#161f2b'
+    ctx.fill()
+    ctx.strokeStyle = '#2b3a4c'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    // Brand badge
+    drawRoundRect(ctx, 72, 72, 46, 46, 12)
+    ctx.fillStyle = '#f5b74f'
+    ctx.fill()
+    ctx.fillStyle = '#0f151f'
+    ctx.font = 'bold 24px system-ui, sans-serif'
+    ctx.fillText('B', 87, 103)
+
+    ctx.fillStyle = '#eef2f6'
+    ctx.font = 'bold 22px system-ui, sans-serif'
+    ctx.fillText('BuildLab', 132, 95)
+    ctx.fillStyle = '#96a7ba'
+    ctx.font = '14px system-ui, sans-serif'
+    ctx.fillText('Engineering Workbench · Verified Local Progress', 132, 116)
+
+    // Rank title
+    ctx.fillStyle = '#f5b74f'
+    ctx.font = 'bold 13px monospace'
+    ctx.fillText('BUILDER RANK', 72, 172)
+    ctx.fillStyle = '#eef2f6'
+    ctx.font = 'bold 42px system-ui, sans-serif'
+    ctx.fillText(currentRank.name, 72, 220)
+    ctx.fillStyle = '#96a7ba'
+    ctx.font = '16px system-ui, sans-serif'
+    ctx.fillText(currentRank.desc, 72, 250)
+
+    // 4 stat boxes
+    const stats = [
+      ['PROJECTS BUILT', `${solved.length} / ${problems.length}`],
+      ['TOTAL XP', xp.toLocaleString()],
+      ['STREAK', `${streak} days`],
+      ['BADGES', `${unlockedCount} / ${badges.length}`]
+    ]
+    stats.forEach(([label, val], i) => {
+      const bx = 72 + i * 206
+      drawRoundRect(ctx, bx, 290, 190, 98, 14)
+      ctx.fillStyle = '#1d2836'
+      ctx.fill()
+      ctx.strokeStyle = '#2b3a4c'
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+
+      ctx.fillStyle = '#6f8298'
+      ctx.font = 'bold 11px monospace'
+      ctx.fillText(label, bx + 18, 320)
+      ctx.fillStyle = i === 0 ? '#5fd0a4' : '#eef2f6'
+      ctx.font = 'bold 28px system-ui, sans-serif'
+      ctx.fillText(val, bx + 18, 360)
+    })
+
+    // Footer date
+    ctx.fillStyle = '#6f8298'
+    ctx.font = '12px monospace'
+    ctx.fillText(`Generated ${new Date().toISOString().slice(0, 10)} · Zero-Backend Snapshot`, 72, 420)
+
+    const a = document.createElement('a')
+    a.href = canvas.toDataURL('image/png')
+    a.download = `buildlab-card-${new Date().toISOString().slice(0, 10)}.png`
+    a.click()
+  }
+
   const handleFile = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -71,9 +165,11 @@ export default function Leaderboard({
       <div className="section-head">
         <div>
           <h1>Ranks, badges & backup</h1>
-          <p>100% private in your browser — level up your builder rank, unlock badges, and export your data anytime.</p>
+          <p>100% private in your browser — level up your rank, download a shareable card, and back up your data.</p>
         </div>
-        <span className="mono dim">{unlockedCount}/{badges.length} badges unlocked</span>
+        <button className="btn btn-primary btn-sm" onClick={downloadBuilderCard}>
+          <Icon name="download" size={14} /> Download Builder Card (PNG)
+        </button>
       </div>
 
       <div className="rank-hero">
@@ -116,7 +212,7 @@ export default function Leaderboard({
       </div>
 
       <div className="section">
-        <div className="section-head"><div><h2>Backup & restore progress</h2><p>Because BuildLab runs with zero backend, export a JSON backup before clearing browser storage or switching devices.</p></div></div>
+        <div className="section-head"><div><h2>Backup & restore progress</h2><p>Export a JSON backup before clearing browser storage or switching devices.</p></div></div>
         <div className="backup-box">
           <div>
             <h4>Local progress archive</h4>

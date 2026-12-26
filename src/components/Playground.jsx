@@ -20,7 +20,7 @@ const clean = (s) => {
   for (const [k, v] of Object.entries(LABELS)) out = out.split(k).join(v)
   return out.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '').replace(/\s{2,}/g, ' ').trim()
 }
-
+   
 // Run user JS safely inside a short-lived Web Worker (prevents infinite loops from freezing the tab)
 function runInSandbox(source, timeoutMs = 2000) {
   return new Promise((resolve) => {

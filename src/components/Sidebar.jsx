@@ -2,7 +2,8 @@ import Icon from './Icon.jsx'
 
 export default function Sidebar({
   view, setView, search, setSearch, bookmarksCount, solvedCount,
-  total, checkProgress, streak, mobileOpen, setMobileOpen
+  total, checkProgress, streak, mobileOpen, setMobileOpen,
+  onOpenPalette, theme, onSetTheme
 }) {
   const go = (id) => { setView(id); setMobileOpen(false) }
   const pct = total ? Math.round(solvedCount / total * 100) : 0
@@ -45,7 +46,15 @@ export default function Sidebar({
               setMobileOpen(false)
             }}
           />
-          <span className="search-kbd">⌘K</span>
+          <button
+            type="button"
+            className="search-kbd"
+            style={{ pointerEvents: 'auto', cursor: 'pointer' }}
+            title="Open Command Palette (Ctrl/Cmd + K)"
+            onClick={() => { setMobileOpen(false); onOpenPalette() }}
+          >
+            ⌘K
+          </button>
         </div>
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -77,6 +86,19 @@ export default function Sidebar({
               <span>{checkProgress}% checklist</span>
             </div>
           </div>
+
+          <div className="theme-switch" role="group" aria-label="Color theme">
+            {[
+              ['slate', 'Slate'],
+              ['midnight', 'OLED'],
+              ['light', 'Light']
+            ].map(([id, label]) => (
+              <button key={id} className={theme === id ? 'active' : ''} onClick={() => onSetTheme(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div className="side-meta">
             <span>{streak}-day streak</span>
             <span>{bookmarksCount} saved</span>
