@@ -2,9 +2,25 @@ import part1 from './guides/part1.js'
 import part2 from './guides/part2.js'
 import part3 from './guides/part3.js'
 
-export const CATEGORIES = ["All", "System Design", "Implementation", "Debugging", "AI Engineering", "DSA - Arrays & Strings", "DSA - Hashing & Maps", "DSA - Stack & Queue", "DSA - Trees & Graphs", "DSA - DP & Greedy", "DSA - Heap & Sorting", "AI/ML", "Backend", "Frontend"]
-export const PLATFORMS = ["All Platforms", "Web", "Backend", "Mobile", "AI/ML", "Data"]
-export const DSA_TOPICS = ["All DSA", "Array", "String", "Hash", "Stack", "Queue", "Heap", "Trie", "Tree", "Graph", "DP", "Sliding Window", "Two Pointers"]
+export const CATEGORIES = [
+  "All",
+  "System Design",
+  "Implementation",
+  "Debugging",
+  "AI Engineering",
+  "DSA - Arrays & Strings",
+  "DSA - Hashing & Maps",
+  "DSA - Stack & Queue",
+  "DSA - Trees & Graphs",
+  "DSA - Heap & Sorting"
+]
+
+export const PLATFORMS = ["All Platforms", "Web", "Backend", "AI/ML", "Data"]
+
+export const DSA_TOPICS = [
+  "All DSA", "Array", "String", "Hash", "Stack", "Queue",
+  "Heap", "Trie", "Tree", "Graph", "DP", "Sliding Window", "Two Pointers"
+]
 
 const GUIDES = { ...part1, ...part2, ...part3 }
 
@@ -13,10 +29,11 @@ const PALETTE = {
   'Implementation': ['#7FB3FF', 'rgba(127,179,255,.13)'],
   'Debugging': ['#F07C6E', 'rgba(240,124,110,.13)'],
   'AI Engineering': ['#C49BFF', 'rgba(196,155,255,.13)'],
-  'AI/ML': ['#C49BFF', 'rgba(196,155,255,.13)'],
-  'Backend': ['#7FB3FF', 'rgba(127,179,255,.13)'],
-  'Frontend': ['#6ED4E8', 'rgba(110,212,232,.13)'],
-  'Data': ['#F5B74F', 'rgba(245,183,79,.13)']
+  'DSA - Arrays & Strings': ['#6ED4E8', 'rgba(110,212,232,.13)'],
+  'DSA - Hashing & Maps': ['#5FD0A4', 'rgba(95,208,164,.13)'],
+  'DSA - Stack & Queue': ['#F5B74F', 'rgba(245,183,79,.13)'],
+  'DSA - Trees & Graphs': ['#7FB3FF', 'rgba(127,179,255,.13)'],
+  'DSA - Heap & Sorting': ['#C49BFF', 'rgba(196,155,255,.13)']
 }
 
 const base = [
@@ -123,11 +140,3 @@ export const PROBLEMS = base.map(([id, title, category, difficulty, time, dsa, p
     tags: [category, platform, dsa, ...(g.topics || TOPICS_BY_ID[id] || []), ...stack.slice(0, 3)]
   }
 })
-
-export const LEADERBOARD = [
-  { name: 'Aarav P.', solved: 42, xp: 4820 },
-  { name: 'Meera S.', solved: 38, xp: 4410 },
-  { name: 'Kabir D.', solved: 34, xp: 3980 },
-  { name: 'Ananya R.', solved: 31, xp: 3620 },
-  { name: 'Rohan K.', solved: 28, xp: 3210 }
-]
