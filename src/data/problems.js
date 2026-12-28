@@ -2,6 +2,7 @@ import part1 from './guides/part1.js'
 import part2 from './guides/part2.js'
 import part3 from './guides/part3.js'
 import part4 from './guides/part4.js'
+import part5 from './guides/part5.js'
 
 export const CATEGORIES = [
   "All",
@@ -26,7 +27,7 @@ export const DSA_TOPICS = [
   "Heap", "Trie", "Tree", "Graph", "DP", "Sliding Window", "Two Pointers"
 ]
 
-const GUIDES = { ...part1, ...part2, ...part3, ...part4 }
+const GUIDES = { ...part1, ...part2, ...part3, ...part4, ...part5 }
 
 const PALETTE = {
   'System Design': ['#F5B74F', 'rgba(245,183,79,.13)'],
@@ -108,7 +109,18 @@ const base = [
   [62, "Distributed Lock & Lease", "DevOps & Cloud", "Hard", "75 min", "Fencing Tokens", "DevOps", "Stop split-brain writes with TTL leases and monotonic fencing tokens."],
   [63, "Virtualized 100k List", "Implementation", "Medium", "60 min", "Binary Search", "Web", "Render 100,000+ rows at 60fps using windowing and prefix sums."],
   [64, "Collaborative CRDT Set", "Implementation", "Hard", "75 min", "CRDT + Lamport", "Web", "Converge offline peer edits conflict-free using LWW-Element-Set."],
-  [65, "Mini-Git Content Store", "Systems & CLI", "Hard", "75 min", "Merkle DAG", "Systems", "Content-addressable blobs, tree snapshots, commits and merge-base BFS."]
+  [65, "Mini-Git Content Store", "Systems & CLI", "Hard", "75 min", "Merkle DAG", "Systems", "Content-addressable blobs, tree snapshots, commits and merge-base BFS."],
+  [66, "Billing & Subscription Engine", "System Design", "Hard", "4 hrs", "State Machine + Ledger", "Backend", "Full SaaS billing core: plans, integer-cent proration, idempotent invoices & webhooks."],
+  [67, "Real-Time Team Chat Core", "System Design", "Hard", "4 hrs", "PubSub + Ordering", "Web", "Full Slack-lite core: monotonic channel seq, threads, TTL presence & optimistic sync."],
+  [68, "Kanban Issue Tracker", "Implementation", "Hard", "3.5 hrs", "Fractional Index + Stack", "Web", "Full Linear-lite board: O(1) drag-and-drop fractional indexing & Undo/Redo."],
+  [69, "Local-First Knowledge Base", "Implementation", "Medium", "3.5 hrs", "Graph + Trie", "Web", "Full Obsidian-lite vault: [[wikilinks]], live backlinks graph & cycle-safe BFS."],
+  [70, "Distributed Task Queue", "DevOps & Cloud", "Hard", "4 hrs", "Heap + DLQ", "DevOps", "Full job broker: delayed Min-Heap, visibility leases, reaper & Dead Letter Queue."],
+  [71, "End-to-End RAG Studio", "AI Engineering", "Hard", "4 hrs", "Vector Index + Eval", "AI/ML", "Full RAG pipeline: overlapping chunker, TF-IDF cosine search, citations & eval."],
+  [72, "JWT Refresh & RBAC Auth", "Implementation", "Medium", "60 min", "Hashing + Rotation", "Backend", "Rotating refresh token families with reuse theft detection and RBAC."],
+  [73, "In-Memory SQL Query Engine", "Systems & CLI", "Hard", "75 min", "Parser + Hash Join", "Data", "Execute WHERE, O(N+M) Hash Join, GROUP BY aggregation & ORDER BY."],
+  [74, "Live Cursors & Presence", "Implementation", "Medium", "60 min", "Throttling + LERP", "Web", "Throttled 15Hz cursor broadcast with smooth 60fps LERP interpolation."],
+  [75, "Cron Parser & Job Runner", "Systems & CLI", "Medium", "60 min", "Bitmask + Heap", "Systems", "Parse cron expressions, compute next wall-clock tick & guard overlaps."]
+
 ]
 
 const TOPICS_BY_ID = {
@@ -128,7 +140,10 @@ const TOPICS_BY_ID = {
   53: ['Array', 'String'], 54: ['String', 'Array'], 55: ['Sliding Window', 'Array'],
   56: ['Queue', 'Hash'], 57: ['Hash', 'Graph'], 58: ['Heap', 'Hash', 'Queue'],
   59: ['Queue', 'Sliding Window'], 60: ['Heap', 'Queue', 'Hash'], 61: ['Hash', 'Sliding Window'],
-  62: ['Hash', 'Queue'], 63: ['Array', 'Sliding Window'], 64: ['Hash', 'Tree'], 65: ['Graph', 'Hash', 'Tree']
+  62: ['Hash', 'Queue'], 63: ['Array', 'Sliding Window'], 64: ['Hash', 'Tree'], 65: ['Graph', 'Hash', 'Tree'],
+  66: ['Hash', 'Queue'], 67: ['Queue', 'Hash', 'Tree'], 68: ['Stack', 'Array'],
+  69: ['Graph', 'Trie', 'String'], 70: ['Heap', 'Queue', 'Hash'], 71: ['Array', 'Hash', 'String'],
+  72: ['Hash'], 73: ['Hash', 'Array'], 74: ['Sliding Window', 'Hash'], 75: ['Array', 'Heap']
 }
 
 export const PROBLEMS = base.map(([id, title, category, difficulty, time, dsa, platform, description]) => {
@@ -160,6 +175,8 @@ export const PROBLEMS = base.map(([id, title, category, difficulty, time, dsa, p
     tests: g.tests || [],
     checklist: [...steps.map(([t]) => t), 'Handle documented edge cases', 'Verify in playground & acceptance tests'],
     playground: g.playground || 'generic',
+    isFull: !!g.isFull,
+    fileTree: g.fileTree || [],
     xp: g.xp || 120,
     topics: g.topics || TOPICS_BY_ID[id] || [],
     tags: [category, platform, dsa, ...(g.topics || TOPICS_BY_ID[id] || []), ...stack.slice(0, 3)]

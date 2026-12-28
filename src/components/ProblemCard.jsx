@@ -15,6 +15,7 @@ export default function ProblemCard({ p, onOpen, bookmarked, onBookmark, solved,
       <div className="card-top">
         <span className="card-icon">{p.icon}</span>
         <div className="row" style={{ gap: 6 }}>
+          {p.isFull && <span className="full-badge">FULL PROJECT</span>}
           {solved && <span className="card-built-badge">✓ Built</span>}
           <span className="card-id">#{String(p.id).padStart(2, '0')}</span>
           <button

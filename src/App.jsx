@@ -18,7 +18,8 @@ const PATHS = [
   { title: 'Mobile, Cloud & Systems', desc: 'Offline sync, Geohashing, circuit breakers, webhooks, CRDTs & Mini-Git.', ids: [56, 57, 59, 60, 62, 64, 65] },
   { title: 'DSA to Production', desc: 'Turn classic patterns into caches, search, routing and streaming systems.', ids: [22, 24, 28, 35, 41, 49] },
   { title: 'AI Engineering', desc: 'From scoring signals to embeddings, retrieval, RAG and evaluation harnesses.', ids: [9, 12, 39, 51, 52, 53, 54, 55] },
-  { title: 'DSA Pattern Sprint', desc: 'One small, memorable project per pattern — stacks, heaps, trees, graphs and sliding windows.', ids: [45, 44, 46, 29, 30, 32, 22, 24, 27, 40, 41, 49] }
+  { title: 'DSA Pattern Sprint', desc: 'One small, memorable project per pattern — stacks, heaps, trees, graphs and sliding windows.', ids: [45, 44, 46, 29, 30, 32, 22, 24, 27, 40, 41, 49] },
+  { title: 'Full-Stack Capstones', desc: 'Multi-module 3–4 hour full builds: billing, team chat, Kanban, RAG & task queues.', ids: [66, 67, 68, 69, 70, 71] }
 ]
 
 const DIFF_ORDER = { Easy: 0, Medium: 1, Hard: 2 }
@@ -32,6 +33,7 @@ export default function App() {
   const [status, setStatus] = useState('All')
   const [sort, setSort] = useState('order')
   const [topic, setTopic] = useState('All DSA')
+  const [onlyFull, setOnlyFull] = useState(false)
   const [showDsaTopics, setShowDsaTopics] = useState(false)
   const [selected, setSelected] = useState(null)
   const [selectedTab, setSelectedTab] = useState('Overview')
@@ -96,6 +98,7 @@ export default function App() {
       if (platform !== 'All Platforms' && p.platform !== platform) return false
       if (diff !== 'All' && p.difficulty !== diff) return false
       if (topic !== 'All DSA' && !(p.topics || []).includes(topic)) return false
+      if (onlyFull && !p.isFull) return false
       if (status === 'Built' && !solved.includes(p.id)) return false
       if (status === 'Not built' && solved.includes(p.id)) return false
       if (status === 'Saved' && !bookmarks.includes(p.id)) return false
@@ -112,7 +115,7 @@ export default function App() {
     if (sort === 'xp') list.sort((a, b) => b.xp - a.xp)
     if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title))
     return list
-  }, [view, cat, platform, diff, status, sort, topic, search, bookmarks, solved])
+  }, [view, cat, platform, diff, status, sort, topic, onlyFull, search, bookmarks, solved])
 
   const open = (p, tab = 'Overview') => {
     if (!p) return
@@ -174,12 +177,12 @@ export default function App() {
 
   const resetFilters = () => {
     setCat('All'); setPlatform('All Platforms'); setDiff('All')
-    setStatus('All'); setTopic('All DSA'); setSearch('')
+    setStatus('All'); setTopic('All DSA'); setSearch(''); setOnlyFull(false)
   }
 
   const exploreTopic = (t) => {
     setCat('All'); setPlatform('All Platforms'); setDiff('All')
-    setStatus('All'); setSearch(''); setTopic(t); setShowDsaTopics(true)
+    setStatus('All'); setSearch(''); setTopic(t); setOnlyFull(false); setShowDsaTopics(true)
     go('problems')
   }
 
@@ -217,7 +220,7 @@ export default function App() {
   const selectedIndex = selected ? PROBLEMS.findIndex(p => p.id === selected.id) : -1
   const prevProject = selectedIndex > 0 ? PROBLEMS[selectedIndex - 1] : null
   const nextProject = selectedIndex >= 0 && selectedIndex < PROBLEMS.length - 1 ? PROBLEMS[selectedIndex + 1] : null
-  const filtersActive = cat !== 'All' || platform !== 'All Platforms' || diff !== 'All' || status !== 'All' || topic !== 'All DSA' || search
+  const filtersActive = cat !== 'All' || platform !== 'All Platforms' || diff !== 'All' || status !== 'All' || topic !== 'All DSA' || search || onlyFull
   const dsaRowOpen = showDsaTopics || topic !== 'All DSA' || cat.startsWith('DSA')
 
   return (
@@ -495,6 +498,10 @@ export default function App() {
                     onClick={() => setShowDsaTopics(o => !o)}
                   >
                     <Icon name="sliders" size={13} /> DSA topics {topic !== 'All DSA' ? `(${topic})` : ''}
+                  </button>
+
+                  <button className={`btn btn-sm ${onlyFull ? 'btn-primary' : ''}`} onClick={() => setOnlyFull(f => !f)}>
+                    ★ Full Projects ({PROBLEMS.filter(p => p.isFull).length})
                   </button>
 
                   <span className="filter-count">{filtered.length} of {PROBLEMS.length} projects</span>

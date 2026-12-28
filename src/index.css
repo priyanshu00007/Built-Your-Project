@@ -1303,3 +1303,27 @@ button.tag:hover { border-color: var(--dim); color: var(--paper); }
 .followup-a { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 12.8px; }
 
 @media (max-width: 640px) { .scale-grid { grid-template-columns: 1fr; } }
+
+.full-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--signal-soft);
+  color: var(--signal);
+  border: 1px solid rgba(245, 183, 79, .35);
+}
+.file-tree {
+  background: var(--code-bg);
+  color: var(--code-fg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 13px 15px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 10px;
+  white-space: pre-wrap;
+}

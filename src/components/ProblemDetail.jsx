@@ -195,6 +195,14 @@ export default function ProblemDetail({
                 </div>
               </div>
 
+              {p.fileTree?.length > 0 && (
+                <div className="panel-section">
+                  <h3>Project folder structure</h3>
+                  <p className="panel-lead">Suggested multi-file layout for building the complete project locally.</p>
+                  <div className="file-tree">{p.fileTree.join('\n')}</div>
+                </div>
+              )}
+
               {p.tradeoffs?.length > 0 && (
                 <div className="panel-section">
                   <h3>Design trade-offs</h3>
